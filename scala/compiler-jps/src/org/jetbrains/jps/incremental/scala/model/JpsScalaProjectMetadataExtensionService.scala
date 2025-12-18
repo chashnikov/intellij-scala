@@ -29,11 +29,23 @@ trait JpsScalaProjectMetadataExtensionService {
     modulesWithScala(context).contains(module.getName)
 
   /**
+   * Returns the JPS Scala project metadata config data structure.
+   */
+  def projectMetadataConfig(context: CompileContext): JpsScalaProjectMetadataConfig
+
+  /**
    * All modules where a Scala SDK is configured.
    * 
    * @return A set of module names which have a Scala SDK configured.
    */
-  def modulesWithScala(context: CompileContext): Set[String]
+  def modulesWithScala(context: CompileContext): Set[String] =
+    projectMetadataConfig(context).modulesWithScalaSdk
+
+  /**
+   * Checks if module display names should be used when referring to module names in the UI.
+   */
+  def useModuleDisplayNames(context: CompileContext): Boolean =
+    projectMetadataConfig(context).useModuleDisplayNames
 }
 
 object JpsScalaProjectMetadataExtensionService {
@@ -42,6 +54,9 @@ object JpsScalaProjectMetadataExtensionService {
     
   def modulesWithScala(context: CompileContext): Set[String] =
     instance().modulesWithScala(context)
+
+  def useModuleDisplayNames(context: CompileContext): Boolean =
+    instance().useModuleDisplayNames(context)
 
   def moduleHasScala(context: CompileContext)(module: JpsModule): Boolean =
     instance().moduleHasScala(context)(module)

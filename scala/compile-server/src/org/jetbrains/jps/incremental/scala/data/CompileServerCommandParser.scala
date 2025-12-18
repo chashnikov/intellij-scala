@@ -30,13 +30,14 @@ object CompileServerCommandParser
       case CommandIds.CompileJps =>
         import org.jetbrains.plugins.scala.compiler.data.Extractors.StringToSequence
         args match {
-          case Seq(projectPath, globalOptionsPath, dataStorageRootPath, StringToSequence(moduleNames), sourceScope, other@_*) =>
+          case Seq(projectPath, globalOptionsPath, dataStorageRootPath, StringToSequence(moduleNames), sourceScope, useModuleDisplayNames, other@_*) =>
             CompileServerCommand.CompileJps(
               projectPath = projectPath,
               globalOptionsPath = globalOptionsPath,
               dataStorageRootPath = dataStorageRootPath,
               moduleNames = moduleNames,
               sourceScope = SourceScope.fromString(sourceScope),
+              useModuleDisplayNames = useModuleDisplayNames.toBooleanOption.getOrElse(false),
               externalProjectConfig = other.headOption
             )
           case _ =>

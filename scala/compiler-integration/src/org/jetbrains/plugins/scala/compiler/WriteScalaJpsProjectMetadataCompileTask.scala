@@ -15,6 +15,7 @@ import org.jetbrains.plugins.scala.util.compile.ScalaCompileTask
 import java.io.{BufferedOutputStream, DataInputStream, DataOutputStream, IOException}
 import java.nio.file.{Files, Path, StandardOpenOption}
 import scala.util.Using
+import scala.util.chaining.scalaUtilChainingOps
 
 private final class WriteScalaJpsProjectMetadataCompileTask extends ScalaCompileTask {
   import WriteScalaJpsProjectMetadataCompileTask.Log
@@ -65,6 +66,12 @@ private final class WriteScalaJpsProjectMetadataCompileTask extends ScalaCompile
       modulesWithScalaSdkElement.addContent(moduleElement)
     }
     element.addContent(modulesWithScalaSdkElement)
+
+    val useModuleDisplayNamesElement = new Element(ScalaJpsProjectMetadataConstants.UseModuleDisplayNamesElement).tap { e =>
+      val useModuleDisplayNames = ModuleDisplayNameUtil.useModuleDisplayNames(project)
+      e.setAttribute(ScalaJpsProjectMetadataConstants.ValueAttribute, useModuleDisplayNames.toString)
+    }
+    element.addContent(useModuleDisplayNamesElement)
 
     val writeToDiskTask: Runnable = () => {
       if (!project.isDefault) {

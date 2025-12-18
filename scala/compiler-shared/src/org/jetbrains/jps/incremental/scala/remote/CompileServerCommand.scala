@@ -34,13 +34,15 @@ object CompileServerCommand {
   /**
    * @param externalProjectConfig Some(path) in case build system supports storing project configuration outside `.idea` folder
    */
-  case class CompileJps(projectPath: String,
-                        globalOptionsPath: String,
-                        dataStorageRootPath: String,
-                        moduleNames: Seq[String],
-                        sourceScope: SourceScope,
-                        externalProjectConfig: Option[String])
-    extends CompileServerCommand {
+  case class CompileJps(
+    projectPath: String,
+    globalOptionsPath: String,
+    dataStorageRootPath: String,
+    moduleNames: Seq[String],
+    sourceScope: SourceScope,
+    useModuleDisplayNames: Boolean,
+    externalProjectConfig: Option[String]
+  ) extends CompileServerCommand {
 
     override def id: String = CommandIds.CompileJps
 
@@ -50,6 +52,7 @@ object CompileServerCommand {
       dataStorageRootPath,
       SerializationUtils.sequenceToString(moduleNames),
       sourceScope.toString,
+      useModuleDisplayNames.toString
     ) ++ externalProjectConfig
 
     override def isCompileCommand: Boolean = true

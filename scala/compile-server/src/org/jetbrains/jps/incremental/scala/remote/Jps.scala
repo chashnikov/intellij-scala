@@ -32,7 +32,7 @@ private object Jps {
       Utils.setSystemRoot(scalaCompileServerSystemDir.toFile)
     }
 
-    val CompileServerCommand.CompileJps(projectPath, globalOptionsPath, dataStorageRootPath, moduleNames, sourceScope, externalProjectConfig) = command
+    val CompileServerCommand.CompileJps(projectPath, globalOptionsPath, dataStorageRootPath, moduleNames, sourceScope, useModuleDisplayNames, externalProjectConfig) = command
     val lock = projectLock.computeIfAbsent(dataStorageRootPath, _ => new ReentrantLock())
     lock.lock()
     try {
@@ -43,7 +43,8 @@ private object Jps {
       buildRunner.setBuilderParams(
         Map(
           BuildParameters.BuildTriggeredByCBH -> true.toString,
-          BuildParameters.CustomBuildIdForCBH -> customBuildId.toString
+          BuildParameters.CustomBuildIdForCBH -> customBuildId.toString,
+          BuildParameters.UseModuleDisplayNamesForCBH -> useModuleDisplayNames.toString
         ).asJava
       )
       var compiledFiles = Set.empty[Path]

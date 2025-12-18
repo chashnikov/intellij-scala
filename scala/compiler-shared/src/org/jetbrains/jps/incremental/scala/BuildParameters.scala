@@ -8,4 +8,6 @@ object BuildParameters {
   final val BuildTriggeredByCBH = "scala_build_triggered_by_cbh"
 
   final val CustomBuildIdForCBH = "scala_custom_build_id_for_cbh"
+
+  final val UseModuleDisplayNamesForCBH = "scala_use_module_display_names_for_cbh"
 }

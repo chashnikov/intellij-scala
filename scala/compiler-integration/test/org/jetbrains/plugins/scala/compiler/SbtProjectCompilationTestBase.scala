@@ -88,7 +88,9 @@ abstract class SbtProjectCompilationTestBase(separateProdAndTestSources: Boolean
     if (!reuseCompileServerProcessBetweenTests) {
       CompileServerLauncher.stopServerAndWait()
     }
-    compiler.tearDown()
+    if (compiler != null) {
+      compiler.tearDown()
+    }
     val settings = ScalaCompileServerSettings.getInstance()
     settings.USE_DEFAULT_SDK = true
     settings.COMPILE_SERVER_SDK = null

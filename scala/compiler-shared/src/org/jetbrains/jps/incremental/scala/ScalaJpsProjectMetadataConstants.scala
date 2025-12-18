@@ -4,6 +4,8 @@ object ScalaJpsProjectMetadataConstants {
   final val ModulesWithScalaSdkElement = "modulesWithScalaSdk"
   final val ModuleElement = "module"
   final val NameAttribute = "name"
+  final val UseModuleDisplayNamesElement = "useModuleDisplayNames"
+  final val ValueAttribute = "value"
 
   final val ScalaJpsProjectMetadataFileName = "scala-jps-project-metadata.xml"
 }

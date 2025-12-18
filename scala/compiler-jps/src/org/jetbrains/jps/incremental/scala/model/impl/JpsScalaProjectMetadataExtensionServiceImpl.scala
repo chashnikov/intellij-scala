@@ -4,7 +4,7 @@ package impl
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.util.{JDOMUtil, Key}
 import org.jetbrains.jps.incremental.CompileContext
-import org.jetbrains.jps.incremental.scala.{ScalaJpsProjectMetadataConstants, SettingsManager}
+import org.jetbrains.jps.incremental.scala.{BuildParameters, ScalaJpsProjectMetadataConstants, SettingsManager}
 
 import java.nio.file.Path
 import scala.jdk.CollectionConverters._
@@ -12,44 +12,60 @@ import scala.util.control.NonFatal
 
 private final class JpsScalaProjectMetadataExtensionServiceImpl extends JpsScalaProjectMetadataExtensionService {
 
-  import JpsScalaProjectMetadataExtensionServiceImpl.{Log, ModulesWithScalaSdkKey}
+  import JpsScalaProjectMetadataExtensionServiceImpl.{JpsScalaProjectMetadataConfigKey, Log}
 
-  override def modulesWithScala(context: CompileContext): Set[String] = loadConfig(context)
+  override def projectMetadataConfig(context: CompileContext): JpsScalaProjectMetadataConfig = loadConfig(context)
 
-  private def loadConfig(context: CompileContext): Set[String] = {
-    val alreadyComputedModules = context.getUserData(ModulesWithScalaSdkKey)
-    if (alreadyComputedModules ne null) return alreadyComputedModules
+  private def loadConfig(context: CompileContext): JpsScalaProjectMetadataConfig = {
+    val alreadyComputedConfig = JpsScalaProjectMetadataConfigKey.get(context)
+    if (alreadyComputedConfig != null) return alreadyComputedConfig
 
-    val forceManualSearch = JpsScalaProjectMetadataExtensionService.isCBH(context)
+    val isCBH = JpsScalaProjectMetadataExtensionService.isCBH(context)
 
-    val modulesWithScalaSdk =
-      if (forceManualSearch) manualSearchFallback(context)
-      else {
+    val config =
+      if (isCBH) {
+        val modulesWithScalaSdk = manualSearchFallback(context)
+        val useModuleDisplayNames =
+          Option(context.getBuilderParameter(BuildParameters.UseModuleDisplayNamesForCBH))
+            .flatMap(_.toBooleanOption)
+            .getOrElse(false)
+        JpsScalaProjectMetadataConfig(modulesWithScalaSdk, useModuleDisplayNames)
+      } else {
         val paths = context.getProjectDescriptor.dataManager.getDataPaths
         val dataStorageDir = paths.getDataStorageDir
         val configFilePath = dataStorageDir.resolve(ScalaJpsProjectMetadataConstants.ScalaJpsProjectMetadataFileName)
         computeConfig(configFilePath, context)
       }
 
-    context.putUserData(ModulesWithScalaSdkKey, modulesWithScalaSdk)
-    modulesWithScalaSdk
+    JpsScalaProjectMetadataConfigKey.set(context, config)
+    config
   }
 
-  private def computeConfig(configFilePath: Path, context: CompileContext): Set[String] =
+  private def computeConfig(configFilePath: Path, context: CompileContext): JpsScalaProjectMetadataConfig =
     try readConfigFromDisk(configFilePath)
     catch {
       case NonFatal(t) =>
+        // This covers the case where JPS is used as a CLI tool.
         Log.info(s"Failed to read the modules with a configured Scala SDK from $configFilePath, falling back to manual search", t)
-        manualSearchFallback(context)
+        val modulesWithScalaSdk = manualSearchFallback(context)
+        JpsScalaProjectMetadataConfig(modulesWithScalaSdk, useModuleDisplayNames = false)
     }
 
-  private def readConfigFromDisk(configFilePath: Path): Set[String] = {
+  private def readConfigFromDisk(configFilePath: Path): JpsScalaProjectMetadataConfig = {
     val element = JDOMUtil.load(configFilePath)
-    element.getChild(ScalaJpsProjectMetadataConstants.ModulesWithScalaSdkElement)
+
+    val modulesWithScalaSdk = element.getChild(ScalaJpsProjectMetadataConstants.ModulesWithScalaSdkElement)
       .getChildren(ScalaJpsProjectMetadataConstants.ModuleElement)
       .asScala
       .map(_.getAttributeValue(ScalaJpsProjectMetadataConstants.NameAttribute))
       .toSet
+
+    val useModuleDisplayNames = element.getChild(ScalaJpsProjectMetadataConstants.UseModuleDisplayNamesElement)
+      .getAttributeValue(ScalaJpsProjectMetadataConstants.ValueAttribute)
+      .toBooleanOption
+      .getOrElse(false)
+
+    JpsScalaProjectMetadataConfig(modulesWithScalaSdk, useModuleDisplayNames)
   }
 
   private def manualSearchFallback(context: CompileContext): Set[String] = {
@@ -61,5 +77,6 @@ private final class JpsScalaProjectMetadataExtensionServiceImpl extends JpsScala
 private object JpsScalaProjectMetadataExtensionServiceImpl {
   private val Log: Logger = Logger.getInstance(classOf[JpsScalaProjectMetadataExtensionServiceImpl])
 
-  private val ModulesWithScalaSdkKey: Key[Set[String]] = Key.create("jps.scala.modulesWithScalaSdk")
+  private val JpsScalaProjectMetadataConfigKey: Key[JpsScalaProjectMetadataConfig] =
+    Key.create("jps.scala.project.metadata.config")
 }

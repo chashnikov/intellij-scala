@@ -9,7 +9,7 @@ import com.intellij.util.io.PathKt
 import org.jetbrains.jps.incremental.Utils
 import org.jetbrains.jps.incremental.scala.Client
 import org.jetbrains.jps.incremental.scala.remote.{CompileServerCommand, SourceScope}
-import org.jetbrains.plugins.scala.compiler.CompileServerClient
+import org.jetbrains.plugins.scala.compiler.{CompileServerClient, ModuleDisplayNameUtil}
 
 import java.nio.file.Path
 
@@ -29,6 +29,7 @@ private object IncrementalCompiler {
       else None
 
     val moduleNames = modules.map(_.getName)
+    val useModuleDisplayNames = ModuleDisplayNameUtil.useModuleDisplayNames(project)
 
     val command = CompileServerCommand.CompileJps(
       projectPath = projectPath,
@@ -36,6 +37,7 @@ private object IncrementalCompiler {
       dataStorageRootPath = dataStorageRootPath,
       moduleNames = moduleNames.toSeq,
       sourceScope = sourceScope,
+      useModuleDisplayNames = useModuleDisplayNames,
       externalProjectConfig = externalConfigurationDir
     )
 
